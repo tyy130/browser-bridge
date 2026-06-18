@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="header">
+    <h1>browser-bridge</h1>
+    <div class="sub" id="status">Connecting...</div>
+  </div>
+
+  <div class="section">
+    <h2>Tabs</h2>
+    <div class="tabs-list" id="tabs-list"></div>
+    <div style="margin-top: 8px;">
+      <button class="btn" id="btn-new-tab">+ New Tab</button>
+      <button class="btn danger" id="btn-close-tab">Close</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Quick Actions</h2>
+    <button class="btn primary" id="btn-snapshot">Snapshot</button>
+    <button class="btn" id="btn-forms">Forms</button>
+    <button class="btn" id="btn-text">Text</button>
+    <button class="btn" id="btn-screenshot">Screenshot</button>
+  </div>
+
+  <div class="section">
+    <h2>Eval</h2>
+    <textarea id="eval-code" placeholder="document.title"></textarea>
+    <button class="btn primary" id="btn-eval" style="margin-top: 6px;">Run</button>
+  </div>
+
+  <div class="section">
+    <h2>Result</h2>
+    <div class="result" id="result">—</div>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
