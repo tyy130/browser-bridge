@@ -78,40 +78,64 @@ class CDPConnection:
         return self._browser is not None and self._browser.is_connected()
 
     async def connect(self) -> None:
+        if self.is_connected:
+            return
+        if self._browser is not None or self._playwright is not None:
+            try:
+                await self.disconnect()
+            except Exception:
+                # The stale handles are cleared even when their shutdown fails,
+                # so a fresh connection can still be attempted.
+                pass
+
         self._playwright = await async_playwright().start()
-        if self._cdp_url:
-            self._browser = await self._playwright.chromium.connect_over_cdp(self._cdp_url)
-            contexts = self._browser.contexts
-            self._context = contexts[0] if contexts else await self._browser.new_context()
-        else:
-            chrome_bin = self._find_chrome_binary()
-            if not chrome_bin:
-                raise RuntimeError("No Chrome binary found. Install chromium or set CHROME_BIN.")
-            self._browser = await self._playwright.chromium.launch(
-                headless=self._headless,
-                executable_path=chrome_bin,
-                args=["--no-first-run", "--disable-background-networking"],
-            )
-            self._context = (
-                self._browser.contexts[0]
-                if self._browser.contexts
-                else await self._browser.new_context()
-            )
-        await self._index_pages()
-        # Ensure at least one page exists
-        if self._context and not self._context.pages:
-            await self._context.new_page()
+        try:
+            if self._cdp_url:
+                self._browser = await self._playwright.chromium.connect_over_cdp(self._cdp_url)
+                contexts = self._browser.contexts
+                self._context = contexts[0] if contexts else await self._browser.new_context()
+            else:
+                chrome_bin = self._find_chrome_binary()
+                if not chrome_bin:
+                    raise RuntimeError("No Chrome binary found. Install chromium or set CHROME_BIN.")
+                self._browser = await self._playwright.chromium.launch(
+                    headless=self._headless,
+                    executable_path=chrome_bin,
+                    args=["--no-first-run", "--disable-background-networking"],
+                )
+                self._context = (
+                    self._browser.contexts[0]
+                    if self._browser.contexts
+                    else await self._browser.new_context()
+                )
             await self._index_pages()
+            # Ensure at least one page exists
+            if self._context and not self._context.pages:
+                await self._context.new_page()
+                await self._index_pages()
+        except BaseException:
+            try:
+                await self.disconnect()
+            except Exception:
+                # Preserve the connection error; disconnect already attempted
+                # every cleanup step and cleared the local connection state.
+                pass
+            raise
 
     async def disconnect(self) -> None:
-        if self._browser:
-            await self._browser.close()
-        if self._playwright:
-            await self._playwright.stop()
+        browser = self._browser
+        playwright = self._playwright
         self._browser = None
+        self._playwright = None
         self._context = None
         self._pages = {}
         self._active_page = None
+        try:
+            if browser:
+                await browser.close()
+        finally:
+            if playwright:
+                await playwright.stop()
 
     def _find_chrome_binary(self) -> str | None:
         env_bin = os.environ.get("CHROME_BIN")
@@ -318,4 +342,3 @@ class CDPConnection:
             )
             return {"ok": True, "message": f"text '{text}' appeared"}
         raise ValueError("selector or text required")
-

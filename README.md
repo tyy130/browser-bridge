@@ -12,6 +12,13 @@ pip install -e .
 browser-bridge mcp
 ```
 
+For a reproducible development environment and test run:
+
+```bash
+uv sync --extra dev
+uv run pytest
+```
+
 ## Tools
 
 | Tool | Description |

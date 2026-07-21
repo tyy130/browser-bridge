@@ -22,7 +22,7 @@ mcp = FastMCP("browser-bridge")
 
 def _get_conn() -> CDPConnection:
     global _conn
-    if _conn is None or not _conn.is_connected:
+    if _conn is None:
         _conn = CDPConnection()
     return _conn
 
